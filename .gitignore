@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tgz
+*.tsbuildinfo
+
+# Test / coverage
+coverage/
+
+# Caches
+.eslintcache
+.cache/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*v8.log
+
+# Editors / IDE
+.idea/
+*.iml
+.vscode/
+.vs/
+.settings/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

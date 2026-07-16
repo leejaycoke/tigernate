@@ -1,0 +1,60 @@
+{
+  "name": "tigernate",
+  "version": "0.1.0",
+  "description": "TypeScript-first HTTP repository library for JavaScript applications.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./axios": {
+      "types": "./dist/axios.d.ts",
+      "import": "./dist/axios.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "prepack": "npm run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "http",
+    "repository",
+    "typescript",
+    "tsyringe",
+    "class-transformer",
+    "axios"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "class-transformer": "^0.5.1"
+  },
+  "peerDependencies": {
+    "axios": "^1.7.0",
+    "reflect-metadata": "^0.2.0",
+    "tsyringe": "^4.8.0"
+  },
+  "peerDependenciesMeta": {
+    "axios": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.3",
+    "axios": "^1.7.9",
+    "reflect-metadata": "^0.2.2",
+    "tsyringe": "^4.8.0",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.9"
+  }
+}
