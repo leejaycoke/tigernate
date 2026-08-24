@@ -9,10 +9,6 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    },
-    "./axios": {
-      "types": "./dist/axios.d.ts",
-      "import": "./dist/axios.js"
     }
   },
   "files": [
@@ -37,21 +33,15 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "axios": "^1.7.9",
     "class-transformer": "^0.5.1"
   },
   "peerDependencies": {
-    "axios": "^1.7.0",
     "reflect-metadata": "^0.2.0",
     "tsyringe": "^4.8.0"
   },
-  "peerDependenciesMeta": {
-    "axios": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "@types/node": "^25.9.3",
-    "axios": "^1.7.9",
     "reflect-metadata": "^0.2.2",
     "tsyringe": "^4.8.0",
     "typescript": "^6.0.3",

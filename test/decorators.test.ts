@@ -12,11 +12,14 @@ import {
   Signal,
   TIGERNATE_HTTP_CLIENT,
   registerHttpClient,
+  registerTigernate,
   type HttpClient,
   type HttpRequest,
   type HttpResponse,
 } from "../src/index.js";
-import { AxiosHttpClient, registerTigernate } from "../src/axios.js";
+import { TIGERNATE_HTTP_CLIENT_ADAPTER } from "../src/di/tokens.js";
+import { AxiosHttpClient } from "../src/http/axios-http-client.js";
+import { TigernateHttpClient } from "../src/http/tigernate-http-client.js";
 
 class User {
   id!: number;
@@ -51,7 +54,10 @@ describe("HTTP decorators", () => {
   it("registers axios as the default HTTP client", () => {
     registerTigernate(container);
 
-    expect(container.resolve(TIGERNATE_HTTP_CLIENT)).toBeInstanceOf(AxiosHttpClient);
+    expect(container.resolve(TIGERNATE_HTTP_CLIENT)).toBeInstanceOf(TigernateHttpClient);
+    expect(container.resolve(TIGERNATE_HTTP_CLIENT_ADAPTER)).toBeInstanceOf(
+      AxiosHttpClient,
+    );
   });
 
   it("registers tigernate HTTP options without exposing axios options", () => {
@@ -60,7 +66,19 @@ describe("HTTP decorators", () => {
       timeout: 5000,
     });
 
-    expect(container.resolve(TIGERNATE_HTTP_CLIENT)).toBeInstanceOf(AxiosHttpClient);
+    expect(container.resolve(TIGERNATE_HTTP_CLIENT)).toBeInstanceOf(TigernateHttpClient);
+    expect(container.resolve(TIGERNATE_HTTP_CLIENT_ADAPTER)).toBeInstanceOf(
+      AxiosHttpClient,
+    );
+  });
+
+  it("uses a custom HTTP client without exposing the default axios client", () => {
+    const httpClient = new FakeHttpClient({ ok: true });
+
+    registerTigernate(container, { httpClient });
+
+    expect(container.resolve(TIGERNATE_HTTP_CLIENT)).toBeInstanceOf(TigernateHttpClient);
+    expect(container.resolve(TIGERNATE_HTTP_CLIENT_ADAPTER)).toBe(httpClient);
   });
 
   it("maps a decorated method to an HTTP request", async () => {

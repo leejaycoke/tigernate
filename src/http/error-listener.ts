@@ -1,8 +1,8 @@
 import type { HttpError } from "./http-error.js";
 
-export interface HttpErrorListener<TData = unknown, TBody = unknown> {
+export interface HttpErrorListener<TError extends HttpError = HttpError> {
   readonly status?: number | number[];
-  onError(error: HttpError<TData, TBody>): void | Promise<void>;
+  onError(error: TError): void | Promise<void>;
 }
 
 export async function notifyHttpErrorListeners(

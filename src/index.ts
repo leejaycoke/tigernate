@@ -1,5 +1,10 @@
 export type { HttpErrorListener } from "./http/error-listener.js";
-export { HttpError, type HttpErrorOptions } from "./http/http-error.js";
+export {
+  HttpError,
+  type HttpErrorDataDecoder,
+  type HttpErrorDataDecoderContext,
+  type HttpErrorOptions,
+} from "./http/http-error.js";
 export type {
   HttpQueryArrayFormat,
   HttpQuerySerializationOptions,
@@ -34,3 +39,7 @@ export {
   TIGERNATE_HTTP_CLIENT,
 } from "./di/tokens.js";
 export { registerHttpClient, registerRepositories } from "./di/register.js";
+export {
+  registerTigernate,
+  type RegisterTigernateOptions,
+} from "./di/register-tigernate.js";

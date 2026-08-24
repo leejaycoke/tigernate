@@ -1,9 +1,9 @@
 import type { AxiosInstance } from "axios";
 import { describe, expect, it, vi } from "vitest";
-import { AxiosHttpClient } from "../src/axios.js";
+import { AxiosHttpClient } from "../src/http/axios-http-client.js";
 
 describe("AxiosHttpClient", () => {
-  it("applies a request interceptor before sending the request", async () => {
+  it("maps an HttpRequest to an axios request", async () => {
     const request = vi.fn().mockResolvedValue({
       status: 200,
       statusText: "OK",
@@ -12,21 +12,13 @@ describe("AxiosHttpClient", () => {
     });
     const httpClient = new AxiosHttpClient({
       axiosInstance: { request } as unknown as AxiosInstance,
-      requestInterceptor: async (nextRequest) => ({
-        ...nextRequest,
-        headers: {
-          ...nextRequest.headers,
-          Authorization: "Bearer token",
-          "X-Request-Id": "req-1",
-        },
-        timeout: 3000,
-      }),
     });
 
     await httpClient.request({
       method: "GET",
       path: "/users",
       headers: { Accept: "application/json" },
+      timeout: 3000,
     });
 
     expect(request).toHaveBeenCalledWith({
@@ -34,8 +26,6 @@ describe("AxiosHttpClient", () => {
       method: "GET",
       headers: {
         Accept: "application/json",
-        Authorization: "Bearer token",
-        "X-Request-Id": "req-1",
       },
       params: undefined,
       paramsSerializer: undefined,
@@ -43,6 +33,7 @@ describe("AxiosHttpClient", () => {
       signal: undefined,
       timeout: 3000,
       responseType: undefined,
+      validateStatus: expect.any(Function),
     });
   });
 
@@ -72,7 +63,7 @@ describe("AxiosHttpClient", () => {
     );
   });
 
-  it("applies a response interceptor after receiving the response", async () => {
+  it("maps an axios response to an HttpResponse", async () => {
     const request = vi.fn().mockResolvedValue({
       status: 200,
       statusText: "OK",
@@ -81,16 +72,11 @@ describe("AxiosHttpClient", () => {
     });
     const httpClient = new AxiosHttpClient({
       axiosInstance: { request } as unknown as AxiosInstance,
-      responseInterceptor: (response, originalRequest) => ({
-        ...response,
-        headers: { ...response.headers, "x-intercepted-path": originalRequest.path },
-        data: (response.data as { result: unknown }).result,
-      }),
     });
 
     const response = await httpClient.request({ method: "GET", path: "/users/1" });
 
-    expect(response.data).toEqual({ id: 1 });
-    expect(response.headers["x-intercepted-path"]).toBe("/users/1");
+    expect(response.data).toEqual({ result: { id: 1 } });
+    expect(response.status).toBe(200);
   });
 });

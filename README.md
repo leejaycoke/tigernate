@@ -5,20 +5,21 @@ Tigernate는 Next.js, Vue 같은 JavaScript/TypeScript 애플리케이션에서 
 ## 설치
 
 ```bash
-npm install tigernate axios tsyringe reflect-metadata
+npm install tigernate tsyringe reflect-metadata
 ```
 
-`axios`는 optional peer dependency입니다. 기본 제공되는 `AxiosHttpClient`(`tigernate/axios`)를 쓸 때만 필요하고, 직접 `HttpClient`를 구현한다면 설치하지 않아도 됩니다.
+Tigernate는 내부 기본 HTTP 구현으로 Axios를 사용합니다. 사용처에서 Axios를 직접 설치하거나 import할 필요는 없습니다.
 
 ## 주요 기능
 
 - `HttpClient` 인터페이스 기반 HTTP 어댑터
-- `AxiosHttpClient` 제공 (`tigernate/axios`)
+- 내부 기본 HTTP client로 Axios 사용
 - `@Repository`, `@Get`, `@Post` 기반 OpenFeign 스타일 선언형 API
 - `HttpRepository`의 기본 HTTP 요청/응답 처리
 - `RestRepository`의 class-transformer 기반 요청/응답 객체 변환
 - request/response interceptor
 - `@Signal`을 통한 AbortSignal 기반 요청 취소
+- HTTP 에러 data decoder를 통한 애플리케이션 에러 데이터 변환
 - HTTP status별 에러 listener 등록
 - `tsyringe` DI 컨테이너 등록 지원
 
@@ -27,8 +28,14 @@ npm install tigernate axios tsyringe reflect-metadata
 ```ts
 import "reflect-metadata";
 import { container } from "tsyringe";
-import { Body, Get, PathVariable, Post, Repository } from "tigernate";
-import { registerTigernate } from "tigernate/axios";
+import {
+  Body,
+  Get,
+  PathVariable,
+  Post,
+  Repository,
+  registerTigernate,
+} from "tigernate";
 
 class User {
   id!: number;
@@ -103,12 +110,12 @@ class UserRepository {
 
 ## HTTP Client 설정
 
-Tigernate는 기본 HTTP client로 Axios를 사용합니다. Axios 관련 API는 `tigernate/axios`에서 import합니다.
+Tigernate는 기본 HTTP client로 내부에서 Axios를 사용하지만 공개 API는 Axios에 의존하지 않습니다.
 
 ```ts
 import "reflect-metadata";
 import { container } from "tsyringe";
-import { registerTigernate } from "tigernate/axios";
+import { registerTigernate } from "tigernate";
 
 registerTigernate(container, {
   baseURL: "https://api.example.com",
@@ -159,7 +166,7 @@ registerTigernate(container, {
 });
 ```
 
-`responseInterceptor`는 성공 응답에만 적용됩니다. HTTP 에러에 대한 공통 처리는 아래 [HTTP 에러 Listener](#http-에러-listener)를 사용하세요.
+`responseInterceptor`는 성공 응답에만 적용됩니다. HTTP 에러 응답을 애플리케이션 데이터로 변환하려면 아래 [HTTP 에러 Data Decoder](#http-에러-data-decoder)를 사용하세요.
 
 ## 요청 취소
 
@@ -186,6 +193,68 @@ abortController.abort();
 
 `RestRepository`/`HttpRepository`를 직접 사용할 때는 `RepositoryRequest.signal`로 전달하면 됩니다.
 
+## HTTP 에러 Data Decoder
+
+`errorDataDecoder`는 HTTP 요청 실패 응답을 애플리케이션에서 사용할 데이터로 변환합니다. 반환값은 `HttpError.data`에 저장됩니다. HTTP 응답이 있는 오류와 응답이 없는 네트워크 오류 모두 decoder에 전달됩니다.
+
+```ts
+import { container } from "tsyringe";
+import {
+  HttpError,
+  type HttpErrorDataDecoderContext,
+  registerTigernate,
+} from "tigernate";
+
+interface ApiErrorData {
+  code: string;
+  message: string;
+  validation?: Record<string, string[]>;
+}
+
+class ApiError extends HttpError<ApiErrorData> {}
+
+registerTigernate(container, {
+  baseURL: "https://api.example.com",
+  errorDataDecoder: async (
+    context: HttpErrorDataDecoderContext<unknown, ApiErrorData>,
+  ) => {
+    const { response } = context;
+
+    return {
+      code: response?.data.code ?? "UNKNOWN",
+      message:
+        response?.data.message ??
+        "요청 처리 중 오류가 발생했습니다.",
+      validation: response?.data.validation ?? {},
+    };
+  },
+});
+```
+
+`HttpErrorDataDecoderContext<TRequestBody, TResponseData>`의 첫 번째 제네릭은 요청 body, 두 번째 제네릭은 오류 응답 data 타입입니다. `context`에서는 `request`, `response`, `cause`를 필요한 경우에 사용할 수 있습니다. decoder가 반환한 데이터가 담긴 `HttpError`는 아래 listener에 먼저 전달된 후 동일한 인스턴스가 호출부로 throw됩니다.
+
+```ts
+userRepository.get().catch((error: ApiError) => {
+  alert(error.data.message);
+  console.log(error.data.code);
+});
+```
+
+폼 검증 응답도 커스텀 에러에서 바로 사용할 수 있습니다.
+
+```ts
+userRepository.create(form).catch((error: ApiError) => {
+  if (error.data.validation) {
+    setFieldErrors(error.data.validation);
+    return;
+  }
+
+  alert(error.data.message);
+});
+```
+
+`errorDataDecoder`를 생략하면 원본 오류 응답 body가 `HttpError.data`에 저장됩니다. `.catch()`의 rejection 타입은 TypeScript가 자동으로 추론하지 않으므로, 위 예제의 `ApiError` 표기는 등록한 decoder가 모든 HTTP 실패에서 `ApiErrorData`를 반환한다는 애플리케이션 계약을 나타냅니다.
+
 ## HTTP 에러 Listener
 
 401, 403 같은 HTTP 에러가 발생했을 때 공통 액션을 실행하려면 `HttpErrorListener`를 구현하고 `TIGERNATE_HTTP_ERROR_LISTENER` 토큰으로 등록합니다.
@@ -210,34 +279,64 @@ container.register(TIGERNATE_HTTP_ERROR_LISTENER, {
 });
 ```
 
-`status`에는 `401`처럼 단일 status나 `[401, 403]`처럼 배열을 지정할 수 있습니다. `status`를 생략하면 모든 HTTP 에러에서 실행됩니다. listener 실행 후에도 원래 `HttpError`는 각 호출부로 다시 throw됩니다.
+`HttpErrorListener<ApiError>`처럼 data 타입을 구체화한 에러 타입을 지정할 수도 있습니다. `status`에는 `401`처럼 단일 status나 `[401, 403]`처럼 배열을 지정할 수 있습니다. `status`를 생략하면 모든 HTTP 에러에서 실행됩니다. listener 실행 후에도 동일한 `HttpError`는 각 호출부로 다시 throw됩니다.
 
 ## 직접 HttpClient 구현
 
-`HttpClient` 인터페이스를 구현하고 `registerHttpClient`로 등록하면 axios 없이 원하는 HTTP 도구를 사용할 수 있습니다.
+기본 Axios 구현 대신 fetch 같은 다른 도구를 사용하려면 `HttpClient`를 구현해서 `registerTigernate`의 `httpClient`로 전달합니다.
 
 ```ts
 import {
-  registerHttpClient,
+  registerTigernate,
   type HttpClient,
   type HttpRequest,
   type HttpResponse,
 } from "tigernate";
 import { container } from "tsyringe";
 
-class MyHttpClient implements HttpClient {
+class FetchHttpClient implements HttpClient {
+  constructor(private readonly baseURL: string) {}
+
   async request<TData = unknown, TBody = unknown>(
     request: HttpRequest<TBody>,
   ): Promise<HttpResponse<TData>> {
-    // 원하는 HTTP 도구로 구현
-    throw new Error("not implemented");
+    const url = new URL(request.path, this.baseURL);
+
+    for (const [name, value] of Object.entries(request.params ?? {})) {
+      const values = Array.isArray(value) ? value : [value];
+
+      for (const item of values) {
+        if (item !== undefined && item !== null) {
+          url.searchParams.append(name, String(item));
+        }
+      }
+    }
+
+    const response = await fetch(url, {
+      method: request.method,
+      headers: request.headers,
+      body: request.body === undefined ? undefined : JSON.stringify(request.body),
+      signal: request.signal,
+    });
+
+    return {
+      status: response.status,
+      statusText: response.statusText,
+      headers: Object.fromEntries(response.headers.entries()),
+      data: (await response.json()) as TData,
+      raw: response,
+    };
   }
 }
 
-registerHttpClient(container, new MyHttpClient());
+registerTigernate(container, {
+  httpClient: new FetchHttpClient("https://api.example.com"),
+});
 ```
 
-`requestInterceptor`, `responseInterceptor`, HTTP 에러 listener는 `AxiosHttpClient`의 기능입니다. 커스텀 `HttpClient`에서는 필요한 동작을 직접 구현하세요.
+커스텀 `HttpClient`를 사용해도 `requestInterceptor`, `responseInterceptor`, `errorDataDecoder`, HTTP 에러 listener는 동일하게 적용됩니다. HTTP 서버가 반환한 응답은 status가 400 이상이어도 `HttpResponse`로 반환하세요. Tigernate가 이를 에러로 변환하고 decoder와 listener를 실행합니다. 네트워크 연결 실패처럼 응답이 없는 경우에는 원래 오류를 throw하면 됩니다.
+
+`registerHttpClient(container, httpClient)`는 공통 옵션 없이 custom client만 등록하는 축약 API로 계속 사용할 수 있습니다.
 
 ## TypeScript 설정
 
