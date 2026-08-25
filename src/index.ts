@@ -25,6 +25,7 @@ export { HttpRepository } from "./repository/http-repository.js";
 export { RestRepository, type TransformTarget } from "./repository/rest-repository.js";
 export type { RepositoryRequest } from "./repository/types.js";
 export { Repository } from "./decorators/repository.js";
+export { endpoint } from "./decorators/endpoint.js";
 export { Body, Header, PathVariable, QueryParam, Signal } from "./decorators/parameters.js";
 export { Delete, Get, Patch, Post, Put } from "./decorators/methods.js";
 export type {

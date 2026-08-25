@@ -11,6 +11,7 @@ import {
   Repository,
   Signal,
   TIGERNATE_HTTP_CLIENT,
+  endpoint,
   registerHttpClient,
   registerTigernate,
   type HttpClient,
@@ -81,6 +82,12 @@ describe("HTTP decorators", () => {
     expect(container.resolve(TIGERNATE_HTTP_CLIENT_ADAPTER)).toBe(httpClient);
   });
 
+  it("throws a descriptive error when an endpoint placeholder is executed", () => {
+    expect(() => endpoint()).toThrowError(
+      "Tigernate endpoint placeholder was executed. Make sure the method has an HTTP method decorator.",
+    );
+  });
+
   it("maps a decorated method to an HTTP request", async () => {
     const httpClient = new FakeHttpClient([{ id: 1, name: "Kim" }]);
     registerHttpClient(container, httpClient);
@@ -89,7 +96,7 @@ describe("HTTP decorators", () => {
     class UserRepository {
       @Get({ path: "/users", params: { foo: "bar" }, responseClass: User })
       public findAll(): Promise<User[]> {
-        throw new Error("dummy");
+        return endpoint();
       }
     }
 
@@ -114,7 +121,7 @@ describe("HTTP decorators", () => {
     class UserRepository {
       @Get({ path: "/users/{userId}", responseClass: User })
       public get(@PathVariable("userId") userId: number): Promise<User> {
-        throw new Error("dummy");
+        return endpoint();
       }
     }
 
@@ -132,8 +139,8 @@ describe("HTTP decorators", () => {
     @Repository()
     class UserRepository {
       @Get({ path: "/users/count" })
-      public count(): Promise<{ count: number }> {
-        throw new Error("dummy");
+      public count() {
+        return endpoint<{ count: number }>();
       }
     }
 
@@ -159,7 +166,7 @@ describe("HTTP decorators", () => {
         @Header("X-Request-Id") requestId: string,
         @Body user: User,
       ): Promise<void> {
-        throw new Error("dummy");
+        return endpoint();
       }
     }
 
@@ -197,7 +204,7 @@ describe("HTTP decorators", () => {
         @PathVariable("id") id: number,
         @Signal() signal?: AbortSignal,
       ): Promise<unknown> {
-        throw new Error("dummy");
+        return endpoint();
       }
     }
 
@@ -216,7 +223,7 @@ describe("HTTP decorators", () => {
     class UserRepository {
       @Get({ path: "/users" })
       public findAll(@Signal() signal?: AbortSignal): Promise<unknown> {
-        throw new Error("dummy");
+        return endpoint();
       }
     }
 

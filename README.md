@@ -34,6 +34,7 @@ import {
   PathVariable,
   Post,
   Repository,
+  endpoint,
   registerTigernate,
 } from "tigernate";
 
@@ -51,12 +52,12 @@ registerTigernate(container, {
 class UserRepository {
   @Get({ path: "/users/{id}", responseClass: User })
   public getUser(@PathVariable("id") id: number): Promise<User> {
-    throw new Error("dummy");
+    return endpoint();
   }
 
   @Post({ path: "/users" })
   public addUser(@Body() user: User): Promise<void> {
-    throw new Error("dummy");
+    return endpoint();
   }
 }
 
@@ -64,7 +65,16 @@ const userRepository = new UserRepository();
 const user = await userRepository.getUser(1);
 ```
 
-dummy method body는 타입 체크를 위한 자리입니다. Tigernate의 method decorator가 런타임에 method 구현을 HTTP 요청으로 교체하므로 실제로 실행되지 않습니다.
+`endpoint()`는 선언형 method의 placeholder입니다. Tigernate의 method decorator가 런타임에 method 구현을 HTTP 요청으로 교체하므로 정상적인 호출에서는 실행되지 않습니다. HTTP method decorator가 적용되지 않았다면 설정 오류를 명확하게 알리기 위해 예외를 발생시킵니다.
+
+명시한 반환 타입을 이용할 때는 `endpoint()`의 타입 인자가 문맥으로부터 추론됩니다. 반환 타입을 생략하려면 `endpoint<User>()`처럼 응답 타입을 직접 지정할 수도 있습니다.
+
+```ts
+@Get({ path: "/users/{id}" })
+public getUser(@PathVariable("id") id: number) {
+  return endpoint<User>();
+}
+```
 
 ## Decorator API
 
@@ -77,18 +87,19 @@ import {
   Post,
   QueryParam,
   Repository,
+  endpoint,
 } from "tigernate";
 
 @Repository({ path: "https://api.example.com" })
 class UserRepository {
   @Get({ path: "/users", params: { active: true }, responseClass: User })
   public findAll(): Promise<User[]> {
-    throw new Error("dummy");
+    return endpoint();
   }
 
   @Get({ path: "/users/{userId}", responseClass: User })
   public get(@PathVariable("userId") userId: number): Promise<User> {
-    throw new Error("dummy");
+    return endpoint();
   }
 
   @Post({
@@ -101,7 +112,7 @@ class UserRepository {
     @Header("X-Request-Id") requestId: string,
     @Body() user: User,
   ): Promise<void> {
-    throw new Error("dummy");
+    return endpoint();
   }
 }
 ```
@@ -173,7 +184,7 @@ registerTigernate(container, {
 `@Signal` 파라미터 decorator로 `AbortSignal`을 넘기면 요청 취소를 지원합니다.
 
 ```ts
-import { Get, PathVariable, Repository, Signal } from "tigernate";
+import { Get, PathVariable, Repository, Signal, endpoint } from "tigernate";
 
 @Repository()
 class UserRepository {
@@ -182,7 +193,7 @@ class UserRepository {
     @PathVariable("id") id: number,
     @Signal() signal?: AbortSignal,
   ): Promise<User> {
-    throw new Error("dummy");
+    return endpoint();
   }
 }
 
