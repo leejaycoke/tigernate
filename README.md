@@ -294,11 +294,11 @@ container.register(TIGERNATE_HTTP_ERROR_LISTENER, {
 
 ## 직접 HttpClient 구현
 
-기본 Axios 구현 대신 fetch 같은 다른 도구를 사용하려면 `HttpClient`를 구현해서 `registerTigernate`의 `httpClient`로 전달합니다.
+`registerTigernate`는 항상 기본 Axios 구현을 등록하며 `httpClient` 교체 옵션을 제공하지 않습니다. 테스트나 저수준 구성이 필요하면 `HttpClient`를 구현하고 별도의 `registerHttpClient`로 등록할 수 있습니다.
 
 ```ts
 import {
-  registerTigernate,
+  registerHttpClient,
   type HttpClient,
   type HttpRequest,
   type HttpResponse,
@@ -340,14 +340,13 @@ class FetchHttpClient implements HttpClient {
   }
 }
 
-registerTigernate(container, {
-  httpClient: new FetchHttpClient("https://api.example.com"),
-});
+registerHttpClient(
+  container,
+  new FetchHttpClient("https://api.example.com"),
+);
 ```
 
-커스텀 `HttpClient`를 사용해도 `requestInterceptor`, `responseInterceptor`, `errorDataDecoder`, HTTP 에러 listener는 동일하게 적용됩니다. HTTP 서버가 반환한 응답은 status가 400 이상이어도 `HttpResponse`로 반환하세요. Tigernate가 이를 에러로 변환하고 decoder와 listener를 실행합니다. 네트워크 연결 실패처럼 응답이 없는 경우에는 원래 오류를 throw하면 됩니다.
-
-`registerHttpClient(container, httpClient)`는 공통 옵션 없이 custom client만 등록하는 축약 API로 계속 사용할 수 있습니다.
+`registerHttpClient`는 `registerTigernate`의 `baseURL`, interceptor, decoder 같은 공통 옵션 없이 전달받은 client를 등록하는 저수준 API입니다. HTTP 서버가 반환한 응답은 status가 400 이상이어도 `HttpResponse`로 반환하세요. Tigernate가 이를 에러로 변환하고 listener를 실행합니다. 네트워크 연결 실패처럼 응답이 없는 경우에는 원래 오류를 throw하면 됩니다.
 
 ## TypeScript 설정
 

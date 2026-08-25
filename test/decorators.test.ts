@@ -73,10 +73,10 @@ describe("HTTP decorators", () => {
     );
   });
 
-  it("uses a custom HTTP client without exposing the default axios client", () => {
+  it("registers a custom HTTP client through the explicit low-level API", () => {
     const httpClient = new FakeHttpClient({ ok: true });
 
-    registerTigernate(container, { httpClient });
+    registerHttpClient(container, httpClient);
 
     expect(container.resolve(TIGERNATE_HTTP_CLIENT)).toBeInstanceOf(TigernateHttpClient);
     expect(container.resolve(TIGERNATE_HTTP_CLIENT_ADAPTER)).toBe(httpClient);
